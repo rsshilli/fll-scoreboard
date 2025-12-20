@@ -268,12 +268,12 @@
                 tbody.innerHTML = teams.map(team => `
                     <tr data-team-id="${team.id}">
                         <td class="team-name-col">${escapeHtml(team.name)}</td>
-                        <td><input type="number" class="score-input" data-field="practice1" value="${team.practice1 !== null ? team.practice1 : ''}" placeholder="-"></td>
-                        <td><input type="number" class="score-input" data-field="practice2" value="${team.practice2 !== null ? team.practice2 : ''}" placeholder="-"></td>
-                        <td><input type="number" class="score-input" data-field="round1" value="${team.round1 !== null ? team.round1 : ''}" placeholder="-"></td>
-                        <td><input type="number" class="score-input" data-field="round2" value="${team.round2 !== null ? team.round2 : ''}" placeholder="-"></td>
-                        <td><input type="number" class="score-input" data-field="round3" value="${team.round3 !== null ? team.round3 : ''}" placeholder="-"></td>
-                        <td style="text-align: center; font-weight: bold; color: #f5576c;">${team.highScore !== null ? team.highScore : '-'}</td>
+                        <td><input type="number" class="score-input" data-field="practice1" value="${escapeHtml(team.practice1 !== null ? String(team.practice1) : '')}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="practice2" value="${escapeHtml(team.practice2 !== null ? String(team.practice2) : '')}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round1" value="${escapeHtml(team.round1 !== null ? String(team.round1) : '')}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round2" value="${escapeHtml(team.round2 !== null ? String(team.round2) : '')}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round3" value="${escapeHtml(team.round3 !== null ? String(team.round3) : '')}" placeholder="-"></td>
+                        <td style="text-align: center; font-weight: bold; color: #f5576c;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
                         <td class="actions">
                             <button class="btn-small" onclick="saveTeamScores(${team.id})">Save</button>
                             <button class="btn-small btn-danger" onclick="deleteTeam(${team.id})">Delete</button>
@@ -333,7 +333,7 @@
             inputs.forEach(input => {
                 const field = input.dataset.field;
                 const value = input.value.trim();
-                scores[field] = value === '' ? null : parseInt(value);
+                scores[field] = value === '' ? null : parseInt(value, 10);
             });
             
             try {

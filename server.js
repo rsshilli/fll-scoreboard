@@ -51,12 +51,21 @@ app.put('/api/teams/:id', (req, res) => {
   
   const { practice1, practice2, round1, round2, round3 } = req.body;
   
+  // Validate scores are numbers within reasonable range
+  const validateScore = (score) => {
+    if (score === null || score === undefined) return null;
+    const num = Number(score);
+    if (isNaN(num)) return null;
+    if (num < 0 || num > 10000) return null;
+    return Math.round(num);
+  };
+  
   // Update scores if provided
-  if (practice1 !== undefined) team.practice1 = practice1;
-  if (practice2 !== undefined) team.practice2 = practice2;
-  if (round1 !== undefined) team.round1 = round1;
-  if (round2 !== undefined) team.round2 = round2;
-  if (round3 !== undefined) team.round3 = round3;
+  if (practice1 !== undefined) team.practice1 = validateScore(practice1);
+  if (practice2 !== undefined) team.practice2 = validateScore(practice2);
+  if (round1 !== undefined) team.round1 = validateScore(round1);
+  if (round2 !== undefined) team.round2 = validateScore(round2);
+  if (round3 !== undefined) team.round3 = validateScore(round3);
   
   // Calculate high score from all rounds (practice and official)
   const scores = [
@@ -67,7 +76,7 @@ app.put('/api/teams/:id', (req, res) => {
     team.round3
   ].filter(score => score !== null && score !== undefined);
   
-  team.highScore = scores.length > 0 ? Math.max(...scores) : null;
+  team.highScore = scores.length > 0 ? Math.max.apply(null, scores) : null;
   
   res.json(team);
 });
