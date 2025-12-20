@@ -187,9 +187,39 @@
         body {
             padding-bottom: 170px;
         }
+
+        .fullscreen-btn {
+            position: fixed;
+            top: 2%;
+            right: 10px;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.8);
+            color: #00693e;
+            border: 1px solid rgba(0, 105, 62, 0.3);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: normal;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s;
+            z-index: 2000;
+            opacity: 0.5;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.9);
+            opacity: 1;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .fullscreen-btn:active {
+            transform: translateY(-50%) scale(0.95);
+        }
     </style>
 </head>
 <body>
+<button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()">⛶</button>
 <div class="container">
     <header>
         <img src="/logos/first-unearthed.png" alt="FIRST Unearthed"
@@ -340,6 +370,36 @@
         div.textContent = text;
         return div.innerHTML;
     }
+
+    function toggleFullscreen() {
+        const btn = document.getElementById('fullscreenBtn');
+
+        if (!document.fullscreenElement) {
+            // Enter fullscreen
+            document.documentElement.requestFullscreen().then(() => {
+                btn.textContent = '⛶ Exit';
+            }).catch(err => {
+                console.error('Error attempting to enable fullscreen:', err);
+            });
+        } else {
+            // Exit fullscreen
+            if (document.exitFullscreen) {
+                document.exitFullscreen().then(() => {
+                    btn.textContent = '⛶ Fullscreen';
+                });
+            }
+        }
+    }
+
+    // Update button text if user exits fullscreen with Esc key
+    document.addEventListener('fullscreenchange', () => {
+        const btn = document.getElementById('fullscreenBtn');
+        if (!document.fullscreenElement) {
+            btn.textContent = '⛶';
+        } else {
+            btn.textContent = '⛶ Exit';
+        }
+    });
 
     // Load scores on page load
     loadScores();
