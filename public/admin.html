@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLL Scoreboard - Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        h2 {
+            color: #f5576c;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .add-team-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        input[type="text"], input[type="number"] {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #f5576c;
+        }
+        
+        .add-team-form input[type="text"] {
+            flex: 1;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+        }
+        
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: #f5f5f5;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .team-name-col {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .score-input {
+            width: 80px;
+            padding: 5px;
+            text-align: center;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .no-teams {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+        }
+        
+        .links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .links a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .links a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .success-message {
+            background: #51cf66;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: none;
+        }
+        
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 FLL Scoreboard - Admin Interface</h1>
+            <div class="subtitle">Manage Teams and Scores</div>
+        </header>
+        
+        <div class="panel">
+            <h2>Add New Team</h2>
+            <div class="success-message" id="successMessage"></div>
+            <div class="error-message" id="errorMessage"></div>
+            <form class="add-team-form" id="addTeamForm">
+                <input type="text" id="teamName" placeholder="Enter team name..." required>
+                <button type="submit">Add Team</button>
+            </form>
+        </div>
+        
+        <div class="panel">
+            <h2>Manage Teams and Scores</h2>
+            <table id="teamsTable">
+                <thead>
+                    <tr>
+                        <th>Team Name</th>
+                        <th>Practice 1</th>
+                        <th>Practice 2</th>
+                        <th>Round 1</th>
+                        <th>Round 2</th>
+                        <th>Round 3</th>
+                        <th>High Score</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="teamsBody">
+                    <tr>
+                        <td colspan="8" class="no-teams">No teams registered yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="links">
+            <a href="/" target="_blank">View Public Scoreboard</a>
+        </div>
+    </div>
+
+    <script>
+        function showMessage(message, isError = false) {
+            const successEl = document.getElementById('successMessage');
+            const errorEl = document.getElementById('errorMessage');
+            
+            if (isError) {
+                errorEl.textContent = message;
+                errorEl.style.display = 'block';
+                successEl.style.display = 'none';
+            } else {
+                successEl.textContent = message;
+                successEl.style.display = 'block';
+                errorEl.style.display = 'none';
+            }
+            
+            setTimeout(() => {
+                successEl.style.display = 'none';
+                errorEl.style.display = 'none';
+            }, 3000);
+        }
+        
+        async function loadTeams() {
+            try {
+                const response = await fetch('/api/teams');
+                const teams = await response.json();
+                
+                const tbody = document.getElementById('teamsBody');
+                
+                if (teams.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="no-teams">No teams registered yet</td></tr>';
+                    return;
+                }
+                
+                // Sort by name
+                teams.sort((a, b) => a.name.localeCompare(b.name));
+                
+                tbody.innerHTML = teams.map(team => `
+                    <tr data-team-id="${team.id}">
+                        <td class="team-name-col">${escapeHtml(team.name)}</td>
+                        <td><input type="number" class="score-input" data-field="practice1" value="${team.practice1 !== null ? team.practice1 : ''}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="practice2" value="${team.practice2 !== null ? team.practice2 : ''}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round1" value="${team.round1 !== null ? team.round1 : ''}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round2" value="${team.round2 !== null ? team.round2 : ''}" placeholder="-"></td>
+                        <td><input type="number" class="score-input" data-field="round3" value="${team.round3 !== null ? team.round3 : ''}" placeholder="-"></td>
+                        <td style="text-align: center; font-weight: bold; color: #f5576c;">${team.highScore !== null ? team.highScore : '-'}</td>
+                        <td class="actions">
+                            <button class="btn-small" onclick="saveTeamScores(${team.id})">Save</button>
+                            <button class="btn-small btn-danger" onclick="deleteTeam(${team.id})">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading teams:', error);
+                showMessage('Error loading teams', true);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        document.getElementById('addTeamForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const teamName = document.getElementById('teamName').value.trim();
+            
+            if (!teamName) {
+                showMessage('Please enter a team name', true);
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/teams', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: teamName })
+                });
+                
+                if (response.ok) {
+                    showMessage('Team added successfully!');
+                    document.getElementById('teamName').value = '';
+                    loadTeams();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.error || 'Error adding team', true);
+                }
+            } catch (error) {
+                console.error('Error adding team:', error);
+                showMessage('Error adding team', true);
+            }
+        });
+        
+        async function saveTeamScores(teamId) {
+            const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
+            const inputs = row.querySelectorAll('.score-input');
+            
+            const scores = {};
+            inputs.forEach(input => {
+                const field = input.dataset.field;
+                const value = input.value.trim();
+                scores[field] = value === '' ? null : parseInt(value);
+            });
+            
+            try {
+                const response = await fetch(`/api/teams/${teamId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(scores)
+                });
+                
+                if (response.ok) {
+                    showMessage('Scores saved successfully!');
+                    loadTeams();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.error || 'Error saving scores', true);
+                }
+            } catch (error) {
+                console.error('Error saving scores:', error);
+                showMessage('Error saving scores', true);
+            }
+        }
+        
+        async function deleteTeam(teamId) {
+            if (!confirm('Are you sure you want to delete this team?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/teams/${teamId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('Team deleted successfully!');
+                    loadTeams();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.error || 'Error deleting team', true);
+                }
+            } catch (error) {
+                console.error('Error deleting team:', error);
+                showMessage('Error deleting team', true);
+            }
+        }
+        
+        // Load teams on page load
+        loadTeams();
+        
+        // Auto-refresh every 10 seconds
+        setInterval(loadTeams, 10000);
+    </script>
+</body>
+</html>
