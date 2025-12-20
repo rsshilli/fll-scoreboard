@@ -10,6 +10,7 @@ const DATA_FILE = path.join(__dirname, 'teams-data.json');
 // Middleware
 app.use(express.json());
 app.use(express.static('public'));
+app.use('/logos', express.static('logos'));
 
 // In-memory data storage
 let teams = [];
@@ -61,11 +62,27 @@ function saveData() {
 // Load data on startup
 loadData();
 
+// Helper function to calculate high score from visible rounds only
+function calculateHighScore(team) {
+  const scores = [];
+  if (visibleRounds.practice1 && team.practice1 !== null) scores.push(team.practice1);
+  if (visibleRounds.practice2 && team.practice2 !== null) scores.push(team.practice2);
+  if (visibleRounds.round1 && team.round1 !== null) scores.push(team.round1);
+  if (visibleRounds.round2 && team.round2 !== null) scores.push(team.round2);
+  if (visibleRounds.round3 && team.round3 !== null) scores.push(team.round3);
+  return scores.length > 0 ? Math.max(...scores) : null;
+}
+
 // API Endpoints
 
 // Get all teams (for public scoreboard)
 app.get('/api/teams', (req, res) => {
-  res.json(teams);
+  // Recalculate high scores based on current visibility settings
+  const teamsWithRecalculatedScores = teams.map(team => ({
+    ...team,
+    highScore: calculateHighScore(team)
+  }));
+  res.json(teamsWithRecalculatedScores);
 });
 
 // Add a new team (admin only)
@@ -118,17 +135,9 @@ app.put('/api/teams/:id', (req, res) => {
   if (round2 !== undefined) team.round2 = validateScore(round2);
   if (round3 !== undefined) team.round3 = validateScore(round3);
   
-  // Calculate high score from all rounds (practice and official)
-  const scores = [
-    team.practice1,
-    team.practice2,
-    team.round1,
-    team.round2,
-    team.round3
-  ].filter(score => score !== null && score !== undefined);
-  
-  team.highScore = scores.length > 0 ? Math.max.apply(null, scores) : null;
-  
+  // Calculate high score based on visible rounds only
+  team.highScore = calculateHighScore(team);
+
   saveData();
   res.json(team);
 });
@@ -161,6 +170,11 @@ app.put('/api/visibility', (req, res) => {
   if (round1 !== undefined) visibleRounds.round1 = Boolean(round1);
   if (round2 !== undefined) visibleRounds.round2 = Boolean(round2);
   if (round3 !== undefined) visibleRounds.round3 = Boolean(round3);
+
+  // Recalculate high scores for all teams based on new visibility
+  teams.forEach(team => {
+    team.highScore = calculateHighScore(team);
+  });
 
   saveData();
   res.json(visibleRounds);

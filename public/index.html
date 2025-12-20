@@ -10,108 +10,124 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #00693e 0%, #00250A 100%);
             min-height: 100vh;
             padding: 20px;
         }
-        
+
         .container {
             max-width: 1200px;
             margin: 0 auto;
         }
-        
+
         header {
             text-align: center;
             color: white;
             margin-bottom: 30px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
         }
-        
+
+        .header-logo {
+            height: 120px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .header-content {
+            flex: 1;
+            max-width: 800px;
+        }
+
         h1 {
             font-size: 3em;
             margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
         }
-        
+
         .subtitle {
             font-size: 1.2em;
             opacity: 0.9;
         }
-        
+
         .scoreboard {
             background: white;
             border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
             overflow: hidden;
         }
-        
+
         table {
             width: 100%;
             border-collapse: collapse;
         }
-        
+
         thead {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #00693e 0%, #004d2e 100%);
             color: white;
         }
-        
+
         th, td {
             padding: 15px;
             text-align: left;
         }
-        
+
         th {
             font-weight: bold;
             text-transform: uppercase;
             font-size: 0.9em;
             letter-spacing: 1px;
         }
-        
+
         tbody tr {
             border-bottom: 1px solid #eee;
             transition: background-color 0.3s;
         }
-        
+
         tbody tr:hover {
             background-color: #f5f5f5;
         }
-        
+
         tbody tr:last-child {
             border-bottom: none;
         }
-        
+
         .team-name {
             font-weight: bold;
             color: #333;
             font-size: 1.1em;
         }
-        
+
         .score {
             text-align: center;
             font-size: 1.1em;
         }
-        
+
         .high-score {
             font-weight: bold;
-            color: #667eea;
+            color: #00693e;
             font-size: 1.3em;
             text-align: center;
         }
-        
+
         .null-score {
             color: #999;
             font-style: italic;
         }
-        
+
         .refresh-info {
             text-align: center;
             color: white;
             margin-top: 20px;
             opacity: 0.8;
         }
-        
+
         .no-teams {
             padding: 40px;
             text-align: center;
@@ -121,123 +137,130 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🏆 FLL Challenge Scoreboard 🏆</h1>
+<div class="container">
+    <header>
+        <img src="/logos/first-unearthed.png" alt="FIRST Unearthed"
+             class="header-logo">
+        <div class="header-content">
+            <h1>🏆 Sycamore Robotics 🏆</h1>
+            <h1>FLL-C Scoreboard</h1>
             <div class="subtitle">FIRST LEGO League Tournament</div>
-        </header>
-        
-        <div class="scoreboard">
-            <table id="scoreTable">
-                <thead>
-                    <!-- Header will be dynamically generated -->
-                </thead>
-                <tbody id="scoreBody">
-                    <tr>
-                        <td colspan="7" class="no-teams">No teams registered yet</td>
-                    </tr>
-                </tbody>
-            </table>
         </div>
-        
-        <div class="refresh-info">
-            Auto-refreshing every 5 seconds
-        </div>
+        <img src="/logos/first-age.png" alt="FIRST Age" class="header-logo"
+             style="width: 250px">
+    </header>
+
+    <div class="scoreboard">
+        <table id="scoreTable">
+            <thead>
+            <!-- Header will be dynamically generated -->
+            </thead>
+            <tbody id="scoreBody">
+            <tr>
+                <td colspan="7" class="no-teams">No teams registered yet</td>
+            </tr>
+            </tbody>
+        </table>
     </div>
 
-    <script>
-        let visibleRounds = {
-            practice1: true,
-            practice2: true,
-            round1: true,
-            round2: true,
-            round3: true
-        };
+    <div class="refresh-info">
+        Auto-refreshing every 5 seconds
+    </div>
+</div>
 
-        async function loadVisibility() {
-            try {
-                const response = await fetch('/api/visibility');
-                visibleRounds = await response.json();
-            } catch (error) {
-                console.error('Error loading visibility settings:', error);
+<script>
+    let visibleRounds = {
+        practice1: true,
+        practice2: true,
+        round1: true,
+        round2: true,
+        round3: true
+    };
+
+    async function loadVisibility() {
+        try {
+            const response = await fetch('/api/visibility');
+            visibleRounds = await response.json();
+        } catch (error) {
+            console.error('Error loading visibility settings:', error);
+        }
+    }
+
+    function formatScore(score) {
+        return score === null || score === undefined ? '<span class="null-score">-</span>' : score;
+    }
+
+    function buildTableHeader() {
+        let headerHTML = '<tr><th>Team Name</th>';
+
+        if (visibleRounds.practice1) headerHTML += '<th class="score">Practice 1</th>';
+        if (visibleRounds.practice2) headerHTML += '<th class="score">Practice 2</th>';
+        if (visibleRounds.round1) headerHTML += '<th class="score">Round 1</th>';
+        if (visibleRounds.round2) headerHTML += '<th class="score">Round 2</th>';
+        if (visibleRounds.round3) headerHTML += '<th class="score">Round 3</th>';
+
+        headerHTML += '<th class="high-score">High Score</th></tr>';
+        return headerHTML;
+    }
+
+    function buildTeamRow(team) {
+        let rowHTML = `<tr><td class="team-name">${escapeHtml(team.name)}</td>`;
+
+        if (visibleRounds.practice1) rowHTML += `<td class="score">${formatScore(team.practice1)}</td>`;
+        if (visibleRounds.practice2) rowHTML += `<td class="score">${formatScore(team.practice2)}</td>`;
+        if (visibleRounds.round1) rowHTML += `<td class="score">${formatScore(team.round1)}</td>`;
+        if (visibleRounds.round2) rowHTML += `<td class="score">${formatScore(team.round2)}</td>`;
+        if (visibleRounds.round3) rowHTML += `<td class="score">${formatScore(team.round3)}</td>`;
+
+        rowHTML += `<td class="high-score">${formatScore(team.highScore)}</td></tr>`;
+        return rowHTML;
+    }
+
+    async function loadScores() {
+        try {
+            await loadVisibility();
+
+            const response = await fetch('/api/teams');
+            const teams = await response.json();
+
+            const thead = document.querySelector('#scoreTable thead');
+            const tbody = document.getElementById('scoreBody');
+
+            // Update header
+            thead.innerHTML = buildTableHeader();
+
+            if (teams.length === 0) {
+                const visibleColumnsCount = Object.values(visibleRounds).filter(v => v).length + 2; // +2 for team name and high score
+                tbody.innerHTML = `<tr><td colspan="${visibleColumnsCount}" class="no-teams">No teams registered yet</td></tr>`;
+                return;
             }
+
+            // Sort by high score (descending), then by name
+            teams.sort((a, b) => {
+                if (a.highScore === null && b.highScore === null) return a.name.localeCompare(b.name);
+                if (a.highScore === null) return 1;
+                if (b.highScore === null) return -1;
+                if (b.highScore !== a.highScore) return b.highScore - a.highScore;
+                return a.name.localeCompare(b.name);
+            });
+
+            tbody.innerHTML = teams.map(team => buildTeamRow(team)).join('');
+        } catch (error) {
+            console.error('Error loading scores:', error);
         }
+    }
 
-        function formatScore(score) {
-            return score === null || score === undefined ? '<span class="null-score">-</span>' : score;
-        }
-        
-        function buildTableHeader() {
-            let headerHTML = '<tr><th>Team Name</th>';
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
 
-            if (visibleRounds.practice1) headerHTML += '<th class="score">Practice 1</th>';
-            if (visibleRounds.practice2) headerHTML += '<th class="score">Practice 2</th>';
-            if (visibleRounds.round1) headerHTML += '<th class="score">Round 1</th>';
-            if (visibleRounds.round2) headerHTML += '<th class="score">Round 2</th>';
-            if (visibleRounds.round3) headerHTML += '<th class="score">Round 3</th>';
+    // Load scores on page load
+    loadScores();
 
-            headerHTML += '<th class="high-score">High Score</th></tr>';
-            return headerHTML;
-        }
-
-        function buildTeamRow(team) {
-            let rowHTML = `<tr><td class="team-name">${escapeHtml(team.name)}</td>`;
-
-            if (visibleRounds.practice1) rowHTML += `<td class="score">${formatScore(team.practice1)}</td>`;
-            if (visibleRounds.practice2) rowHTML += `<td class="score">${formatScore(team.practice2)}</td>`;
-            if (visibleRounds.round1) rowHTML += `<td class="score">${formatScore(team.round1)}</td>`;
-            if (visibleRounds.round2) rowHTML += `<td class="score">${formatScore(team.round2)}</td>`;
-            if (visibleRounds.round3) rowHTML += `<td class="score">${formatScore(team.round3)}</td>`;
-
-            rowHTML += `<td class="high-score">${formatScore(team.highScore)}</td></tr>`;
-            return rowHTML;
-        }
-
-        async function loadScores() {
-            try {
-                await loadVisibility();
-
-                const response = await fetch('/api/teams');
-                const teams = await response.json();
-                
-                const thead = document.querySelector('#scoreTable thead');
-                const tbody = document.getElementById('scoreBody');
-                
-                // Update header
-                thead.innerHTML = buildTableHeader();
-
-                if (teams.length === 0) {
-                    const visibleColumnsCount = Object.values(visibleRounds).filter(v => v).length + 2; // +2 for team name and high score
-                    tbody.innerHTML = `<tr><td colspan="${visibleColumnsCount}" class="no-teams">No teams registered yet</td></tr>`;
-                    return;
-                }
-                
-                // Sort by high score (descending), then by name
-                teams.sort((a, b) => {
-                    if (a.highScore === null && b.highScore === null) return a.name.localeCompare(b.name);
-                    if (a.highScore === null) return 1;
-                    if (b.highScore === null) return -1;
-                    if (b.highScore !== a.highScore) return b.highScore - a.highScore;
-                    return a.name.localeCompare(b.name);
-                });
-                
-                tbody.innerHTML = teams.map(team => buildTeamRow(team)).join('');
-            } catch (error) {
-                console.error('Error loading scores:', error);
-            }
-        }
-        
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-        
-        // Load scores on page load
-        loadScores();
-        
-        // Auto-refresh every 5 seconds
-        setInterval(loadScores, 5000);
-    </script>
+    // Auto-refresh every 5 seconds
+    setInterval(loadScores, 5000);
+</script>
 </body>
 </html>
