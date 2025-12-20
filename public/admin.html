@@ -13,7 +13,7 @@
         
         body {
             font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background: linear-gradient(135deg, #d97742 0%, #c94e1f 100%);
             min-height: 100vh;
             padding: 20px;
         }
@@ -72,6 +72,13 @@
             border-color: #f5576c;
         }
         
+        input[readonly] {
+            background-color: #f5f5f5;
+            color: #666;
+            cursor: not-allowed;
+            border-color: #e0e0e0;
+        }
+
         .add-team-form input[type="text"] {
             flex: 1;
         }
@@ -100,6 +107,18 @@
             background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
         }
         
+        .btn-secondary {
+            background: #e9ecef;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            font-weight: normal;
+        }
+
+        .btn-secondary:hover {
+            background: #dee2e6;
+            color: #495057;
+        }
+
         .btn-small {
             padding: 5px 10px;
             font-size: 0.9em;
@@ -168,23 +187,38 @@
         .success-message {
             background: #51cf66;
             color: white;
-            padding: 10px;
+            padding: 15px 20px;
             border-radius: 5px;
-            margin-bottom: 10px;
             display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            min-width: 250px;
         }
         
         .error-message {
             background: #ff6b6b;
             color: white;
-            padding: 10px;
+            padding: 15px 20px;
             border-radius: 5px;
-            margin-bottom: 10px;
             display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            min-width: 250px;
         }
     </style>
 </head>
 <body>
+    <div class="success-message" id="successMessage"></div>
+    <div class="error-message" id="errorMessage"></div>
+
     <div class="container">
         <header>
             <h1>🔐 FLL Scoreboard - Admin Interface</h1>
@@ -193,8 +227,6 @@
         
         <div class="panel">
             <h2>Add New Team</h2>
-            <div class="success-message" id="successMessage"></div>
-            <div class="error-message" id="errorMessage"></div>
             <form class="add-team-form" id="addTeamForm">
                 <input type="text" id="teamNumber" placeholder="Team number (optional)" style="max-width: 150px;">
                 <input type="text" id="teamName" placeholder="Enter team name..." required>
@@ -298,16 +330,16 @@
                 
                 tbody.innerHTML = teams.map(team => `
                     <tr data-team-id="${team.id}">
-                        <td><input type="text" class="score-input" data-field="number" value="${escapeHtml(team.number || '')}" placeholder="#" style="width: 100px;"></td>
-                        <td><input type="text" class="score-input" data-field="name" value="${escapeHtml(team.name)}" placeholder="Team name" style="min-width: 150px;"></td>
+                        <td><input type="text" class="score-input team-info-input" data-field="number" value="${escapeHtml(team.number || '')}" placeholder="#" style="width: 100px;" readonly></td>
+                        <td><input type="text" class="score-input team-info-input" data-field="name" value="${escapeHtml(team.name)}" placeholder="Team name" style="min-width: 150px;" readonly></td>
                         <td><input type="number" class="score-input" data-field="practice1" value="${escapeHtml(team.practice1 !== null ? String(team.practice1) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="practice2" value="${escapeHtml(team.practice2 !== null ? String(team.practice2) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round1" value="${escapeHtml(team.round1 !== null ? String(team.round1) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round2" value="${escapeHtml(team.round2 !== null ? String(team.round2) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round3" value="${escapeHtml(team.round3 !== null ? String(team.round3) : '')}" placeholder="-"></td>
-                        <td style="text-align: center; font-weight: bold; color: #f5576c;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
+                        <td style="text-align: center; font-weight: bold; color: #c94e1f;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
                         <td class="actions">
-                            <button class="btn-small" onclick="saveTeamInfo(${team.id})">Save Info</button>
+                            <button class="btn-small btn-secondary" onclick="toggleEditInfo(${team.id}, this)">Edit Info</button>
                             <button class="btn-small" onclick="saveTeamScores(${team.id})">Save Scores</button>
                             <button class="btn-small btn-danger" onclick="deleteTeam(${team.id})">Delete</button>
                         </td>
@@ -404,7 +436,20 @@
             }
         });
         
-        async function saveTeamInfo(teamId) {
+        function toggleEditInfo(teamId, button) {
+            const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
+            const infoInputs = row.querySelectorAll('.team-info-input');
+
+            if (button.textContent === 'Edit Info') {
+                // Enable editing
+                infoInputs.forEach(input => input.removeAttribute('readonly'));
+                button.textContent = 'Save Info';
+                button.classList.remove('btn-secondary');
+                button.onclick = function() { saveTeamInfo(teamId, button); };
+            }
+        }
+
+        async function saveTeamInfo(teamId, button) {
             const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
             const numberInput = row.querySelector('.score-input[data-field="number"]');
             const nameInput = row.querySelector('.score-input[data-field="name"]');
@@ -430,7 +475,13 @@
 
                 if (response.ok) {
                     showMessage('Team info saved successfully!');
-                    loadTeams();
+                    // Set inputs back to readonly
+                    const infoInputs = row.querySelectorAll('.team-info-input');
+                    infoInputs.forEach(input => input.setAttribute('readonly', 'readonly'));
+                    // Reset button
+                    button.textContent = 'Edit Info';
+                    button.classList.add('btn-secondary');
+                    button.onclick = function() { toggleEditInfo(teamId, button); };
                 } else {
                     const error = await response.json();
                     showMessage(error.error || 'Error saving team info', true);
