@@ -1,7 +1,11 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Path to data file
+const DATA_FILE = path.join(__dirname, 'teams-data.json');
 
 // Middleware
 app.use(express.json());
@@ -10,6 +14,37 @@ app.use(express.static('public'));
 // In-memory data storage
 let teams = [];
 let nextTeamId = 1;
+
+// Load data from file
+function loadData() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const data = fs.readFileSync(DATA_FILE, 'utf8');
+      const parsed = JSON.parse(data);
+      teams = parsed.teams || [];
+      nextTeamId = parsed.nextTeamId || 1;
+      console.log(`Loaded ${teams.length} teams from file`);
+    }
+  } catch (error) {
+    console.error('Error loading data:', error);
+  }
+}
+
+// Save data to file
+function saveData() {
+  try {
+    const data = {
+      teams,
+      nextTeamId
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Error saving data:', error);
+  }
+}
+
+// Load data on startup
+loadData();
 
 // API Endpoints
 
@@ -37,6 +72,7 @@ app.post('/api/teams', (req, res) => {
   };
   
   teams.push(team);
+  saveData();
   res.status(201).json(team);
 });
 
@@ -78,6 +114,7 @@ app.put('/api/teams/:id', (req, res) => {
   
   team.highScore = scores.length > 0 ? Math.max.apply(null, scores) : null;
   
+  saveData();
   res.json(team);
 });
 
@@ -91,6 +128,7 @@ app.delete('/api/teams/:id', (req, res) => {
   }
   
   teams.splice(index, 1);
+  saveData();
   res.status(204).send();
 });
 
