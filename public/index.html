@@ -153,7 +153,13 @@
             text-align: center;
             color: white;
             margin-top: 20px;
-            opacity: 0.8;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
         }
 
         .no-teams {
@@ -272,7 +278,7 @@
         </div>
     </div>
 
-    <div class="refresh-info">
+    <div class="refresh-info" id="announcementText">
         Auto-refreshing every 5 seconds
     </div>
 </div>
@@ -336,6 +342,16 @@
             visibleRounds = await response.json();
         } catch (error) {
             console.error('Error loading visibility settings:', error);
+        }
+    }
+
+    async function loadAnnouncement() {
+        try {
+            const response = await fetch('/api/announcement');
+            const data = await response.json();
+            document.getElementById('announcementText').textContent = data.announcement || 'Auto-refreshing every 5 seconds';
+        } catch (error) {
+            console.error('Error loading announcement:', error);
         }
     }
 
@@ -517,9 +533,13 @@
         startScrolling();
     });
 
+    // Load announcement on page load
+    loadAnnouncement();
+
     // Auto-refresh every 5 seconds - but DON'T reset scroll position
     setInterval(() => {
         loadScores();
+        loadAnnouncement();
     }, 5000);
 </script>
 </body>

@@ -22,6 +22,7 @@ let visibleRounds = {
   round2: true,
   round3: true
 };
+let announcement = 'Auto-refreshing every 5 seconds';
 
 // Load data from file
 function loadData() {
@@ -205,6 +206,23 @@ app.put('/api/visibility', (req, res) => {
 
   saveData();
   res.json(visibleRounds);
+});
+
+// Get announcement
+app.get('/api/announcement', (req, res) => {
+  res.json({ announcement });
+});
+
+// Update announcement (admin only)
+app.put('/api/announcement', (req, res) => {
+  const { announcement: newAnnouncement } = req.body;
+
+  if (newAnnouncement !== undefined) {
+    announcement = newAnnouncement.trim();
+    saveData();
+  }
+
+  res.json({ announcement });
 });
 
 // Serve admin page
