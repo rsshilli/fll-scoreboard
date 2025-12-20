@@ -63,6 +63,30 @@
             overflow: hidden;
         }
 
+        .scoreboard-wrapper {
+            max-height: calc(100vh - 400px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .scoreboard-wrapper::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scoreboard-wrapper::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .scoreboard-wrapper::-webkit-scrollbar-thumb {
+            background: #00693e;
+            border-radius: 4px;
+        }
+
+        .scoreboard-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #004d2e;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -230,21 +254,22 @@
             <h1>FLL-C Scoreboard</h1>
             <div class="subtitle">FIRST LEGO League Tournament</div>
         </div>
-        <img src="/logos/first-age.png" alt="FIRST Age" class="header-logo"
-             style="width: 250px">
+        <img src="/logos/first-age.png" alt="FIRST Age" class="header-logo">
     </header>
 
     <div class="scoreboard">
-        <table id="scoreTable">
-            <thead>
-            <!-- Header will be dynamically generated -->
-            </thead>
-            <tbody id="scoreBody">
-            <tr>
-                <td colspan="7" class="no-teams">No teams registered yet</td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="scoreboard-wrapper" id="scoreboardWrapper">
+            <table id="scoreTable">
+                <thead>
+                <!-- Header will be dynamically generated -->
+                </thead>
+                <tbody id="scoreBody">
+                <tr>
+                    <td colspan="7" class="no-teams">No teams registered yet</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="refresh-info">
@@ -361,7 +386,7 @@
             if (teams.length === 0) {
                 const visibleColumnsCount = Object.values(visibleRounds).filter(v => v).length + 3; // +3 for rank, team name, and high score
                 tbody.innerHTML = `<tr><td colspan="${visibleColumnsCount}" class="no-teams">No teams registered yet</td></tr>`;
-                return;
+                return Promise.resolve();
             }
 
             // Sort by high score (descending), then by name
@@ -374,8 +399,10 @@
             });
 
             tbody.innerHTML = teams.map((team, index) => buildTeamRow(team, index + 1)).join('');
+            return Promise.resolve();
         } catch (error) {
             console.error('Error loading scores:', error);
+            return Promise.reject(error);
         }
     }
 
@@ -405,6 +432,71 @@
         }
     }
 
+    // Auto-scroll functionality
+    let scrollPosition = 0;
+    let scrollDirection = 1; // 1 for down, -1 for up
+    let scrollPaused = false;
+    let lastScrollTime = 0;
+    let isScrolling = false;
+
+    function autoScroll(timestamp) {
+        if (!isScrolling) return;
+
+        if (!lastScrollTime) lastScrollTime = timestamp;
+        const elapsed = timestamp - lastScrollTime;
+
+        // Scroll approximately 30 pixels per second (smoother)
+        if (elapsed >= 16) { // ~60fps
+            if (!scrollPaused) {
+                const wrapper = document.getElementById('scoreboardWrapper');
+
+                if (wrapper) {
+                    const wrapperHeight = wrapper.clientHeight;
+                    const scrollHeight = wrapper.scrollHeight;
+                    const maxScroll = scrollHeight - wrapperHeight;
+
+                    // Only scroll if content is taller than viewport
+                    if (maxScroll > 10) {
+                        scrollPosition += scrollDirection * 0.5; // Scroll 0.5px per frame for smoother motion
+
+                        // Reverse direction at boundaries
+                        if (scrollPosition >= maxScroll) {
+                            scrollPosition = maxScroll;
+                            scrollDirection = -1;
+                            // Pause at bottom
+                            scrollPaused = true;
+                            setTimeout(() => scrollPaused = false, 3000);
+                        } else if (scrollPosition <= 0) {
+                            scrollPosition = 0;
+                            scrollDirection = 1;
+                            // Pause at top
+                            scrollPaused = true;
+                            setTimeout(() => scrollPaused = false, 3000);
+                        }
+
+                        wrapper.scrollTop = scrollPosition;
+                    } else {
+                        // If content fits, keep at top
+                        scrollPosition = 0;
+                        wrapper.scrollTop = 0;
+                    }
+                }
+            }
+
+            lastScrollTime = timestamp;
+        }
+
+        requestAnimationFrame(autoScroll);
+    }
+
+    function startScrolling() {
+        if (!isScrolling) {
+            isScrolling = true;
+            lastScrollTime = 0;
+            requestAnimationFrame(autoScroll);
+        }
+    }
+
     // Update button text if user exits fullscreen with Esc key
     document.addEventListener('fullscreenchange', () => {
         const btn = document.getElementById('fullscreenBtn');
@@ -413,13 +505,22 @@
         } else {
             btn.textContent = '⛶ Exit';
         }
+        // Recalculate scroll position when entering/exiting fullscreen
+        setTimeout(() => {
+            scrollPosition = document.getElementById('scoreboardWrapper').scrollTop;
+        }, 100);
     });
 
     // Load scores on page load
-    loadScores();
+    loadScores().then(() => {
+        // Start auto-scrolling after initial load
+        startScrolling();
+    });
 
-    // Auto-refresh every 5 seconds
-    setInterval(loadScores, 5000);
+    // Auto-refresh every 5 seconds - but DON'T reset scroll position
+    setInterval(() => {
+        loadScores();
+    }, 5000);
 </script>
 </body>
 </html>
