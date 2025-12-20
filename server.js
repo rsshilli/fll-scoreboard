@@ -1,0 +1,107 @@
+const express = require('express');
+const path = require('path');
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(express.json());
+app.use(express.static('public'));
+
+// In-memory data storage
+let teams = [];
+let nextTeamId = 1;
+
+// API Endpoints
+
+// Get all teams (for public scoreboard)
+app.get('/api/teams', (req, res) => {
+  res.json(teams);
+});
+
+// Add a new team (admin only)
+app.post('/api/teams', (req, res) => {
+  const { name } = req.body;
+  if (!name || name.trim() === '') {
+    return res.status(400).json({ error: 'Team name is required' });
+  }
+  
+  const team = {
+    id: nextTeamId++,
+    name: name.trim(),
+    practice1: null,
+    practice2: null,
+    round1: null,
+    round2: null,
+    round3: null,
+    highScore: null
+  };
+  
+  teams.push(team);
+  res.status(201).json(team);
+});
+
+// Update team scores (admin only)
+app.put('/api/teams/:id', (req, res) => {
+  const teamId = parseInt(req.params.id);
+  const team = teams.find(t => t.id === teamId);
+  
+  if (!team) {
+    return res.status(404).json({ error: 'Team not found' });
+  }
+  
+  const { practice1, practice2, round1, round2, round3 } = req.body;
+  
+  // Validate scores are numbers within reasonable range
+  const validateScore = (score) => {
+    if (score === null || score === undefined) return null;
+    const num = Number(score);
+    if (isNaN(num)) return null;
+    if (num < 0 || num > 10000) return null;
+    return Math.round(num);
+  };
+  
+  // Update scores if provided
+  if (practice1 !== undefined) team.practice1 = validateScore(practice1);
+  if (practice2 !== undefined) team.practice2 = validateScore(practice2);
+  if (round1 !== undefined) team.round1 = validateScore(round1);
+  if (round2 !== undefined) team.round2 = validateScore(round2);
+  if (round3 !== undefined) team.round3 = validateScore(round3);
+  
+  // Calculate high score from all rounds (practice and official)
+  const scores = [
+    team.practice1,
+    team.practice2,
+    team.round1,
+    team.round2,
+    team.round3
+  ].filter(score => score !== null && score !== undefined);
+  
+  team.highScore = scores.length > 0 ? Math.max.apply(null, scores) : null;
+  
+  res.json(team);
+});
+
+// Delete a team (admin only)
+app.delete('/api/teams/:id', (req, res) => {
+  const teamId = parseInt(req.params.id);
+  const index = teams.findIndex(t => t.id === teamId);
+  
+  if (index === -1) {
+    return res.status(404).json({ error: 'Team not found' });
+  }
+  
+  teams.splice(index, 1);
+  res.status(204).send();
+});
+
+// Serve admin page
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`FLL Scoreboard running on http://localhost:${PORT}`);
+  console.log(`Public scoreboard: http://localhost:${PORT}`);
+  console.log(`Admin interface: http://localhost:${PORT}/admin`);
+});

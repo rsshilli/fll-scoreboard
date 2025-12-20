@@ -1,0 +1,19 @@
+{
+  "name": "fll-scoreboard",
+  "version": "1.0.0",
+  "description": "A super simple scoreboard so teams can see the scores",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "fll",
+    "scoreboard",
+    "first-lego-league"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
