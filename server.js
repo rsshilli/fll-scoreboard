@@ -14,6 +14,13 @@ app.use(express.static('public'));
 // In-memory data storage
 let teams = [];
 let nextTeamId = 1;
+let visibleRounds = {
+  practice1: true,
+  practice2: true,
+  round1: true,
+  round2: true,
+  round3: true
+};
 
 // Load data from file
 function loadData() {
@@ -23,6 +30,13 @@ function loadData() {
       const parsed = JSON.parse(data);
       teams = parsed.teams || [];
       nextTeamId = parsed.nextTeamId || 1;
+      visibleRounds = parsed.visibleRounds || {
+        practice1: true,
+        practice2: true,
+        round1: true,
+        round2: true,
+        round3: true
+      };
       console.log(`Loaded ${teams.length} teams from file`);
     }
   } catch (error) {
@@ -35,7 +49,8 @@ function saveData() {
   try {
     const data = {
       teams,
-      nextTeamId
+      nextTeamId,
+      visibleRounds
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
   } catch (error) {
@@ -130,6 +145,25 @@ app.delete('/api/teams/:id', (req, res) => {
   teams.splice(index, 1);
   saveData();
   res.status(204).send();
+});
+
+// Get visibility settings
+app.get('/api/visibility', (req, res) => {
+  res.json(visibleRounds);
+});
+
+// Update visibility settings (admin only)
+app.put('/api/visibility', (req, res) => {
+  const { practice1, practice2, round1, round2, round3 } = req.body;
+
+  if (practice1 !== undefined) visibleRounds.practice1 = Boolean(practice1);
+  if (practice2 !== undefined) visibleRounds.practice2 = Boolean(practice2);
+  if (round1 !== undefined) visibleRounds.round1 = Boolean(round1);
+  if (round2 !== undefined) visibleRounds.round2 = Boolean(round2);
+  if (round3 !== undefined) visibleRounds.round3 = Boolean(round3);
+
+  saveData();
+  res.json(visibleRounds);
 });
 
 // Serve admin page
