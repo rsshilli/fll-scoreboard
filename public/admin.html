@@ -226,6 +226,41 @@
         </header>
         
         <div class="panel">
+            <h2>Announcement</h2>
+            <div style="margin-bottom: 15px; color: #666;">
+                Edit the announcement text shown on the public scoreboard
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="text" id="announcementText" placeholder="Enter announcement text..." style="flex: 1;">
+                <button onclick="saveAnnouncement()">Update Announcement</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Manage Teams and Scores</h2>
+            <table id="teamsTable">
+                <thead>
+                    <tr>
+                        <th>Team Number</th>
+                        <th>Team Name</th>
+                        <th>Practice 1</th>
+                        <th>Practice 2</th>
+                        <th>Round 1</th>
+                        <th>Round 2</th>
+                        <th>Round 3</th>
+                        <th>High Score</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="teamsBody">
+                    <tr>
+                        <td colspan="9" class="no-teams">No teams registered yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel">
             <h2>Add New Team</h2>
             <form class="add-team-form" id="addTeamForm">
                 <input type="text" id="teamNumber" placeholder="Team number (optional)" style="max-width: 150px;">
@@ -263,41 +298,6 @@
             </div>
         </div>
 
-        <div class="panel">
-            <h2>Announcement</h2>
-            <div style="margin-bottom: 15px; color: #666;">
-                Edit the announcement text shown on the public scoreboard
-            </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="text" id="announcementText" placeholder="Enter announcement text..." style="flex: 1;">
-                <button onclick="saveAnnouncement()">Update Announcement</button>
-            </div>
-        </div>
-
-        <div class="panel">
-            <h2>Manage Teams and Scores</h2>
-            <table id="teamsTable">
-                <thead>
-                    <tr>
-                        <th>Team Number</th>
-                        <th>Team Name</th>
-                        <th>Practice 1</th>
-                        <th>Practice 2</th>
-                        <th>Round 1</th>
-                        <th>Round 2</th>
-                        <th>Round 3</th>
-                        <th>High Score</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="teamsBody">
-                    <tr>
-                        <td colspan="9" class="no-teams">No teams registered yet</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
         <div class="links">
             <a href="/" target="_blank">View Public Scoreboard</a>
         </div>
