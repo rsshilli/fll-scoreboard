@@ -109,6 +109,10 @@
             font-size: 1.1em;
         }
 
+        th.high-score {
+            color: #FFF;
+        }
+
         .high-score {
             font-weight: bold;
             color: #00693e;
@@ -271,7 +275,7 @@
     }
 
     function buildTableHeader() {
-        let headerHTML = '<tr><th>Team Name</th>';
+        let headerHTML = '<tr><th class="score">Rank</th><th>Team Name</th><th class="high-score">High Score</th>';
 
         if (visibleRounds.practice1) headerHTML += '<th class="score">Practice 1</th>';
         if (visibleRounds.practice2) headerHTML += '<th class="score">Practice 2</th>';
@@ -279,13 +283,13 @@
         if (visibleRounds.round2) headerHTML += '<th class="score">Round 2</th>';
         if (visibleRounds.round3) headerHTML += '<th class="score">Round 3</th>';
 
-        headerHTML += '<th class="high-score">High Score</th></tr>';
+        headerHTML += '</tr>';
         return headerHTML;
     }
 
-    function buildTeamRow(team) {
+    function buildTeamRow(team, rank) {
         const teamDisplay = team.number ? `${escapeHtml(team.number)} - ${escapeHtml(team.name)}` : escapeHtml(team.name);
-        let rowHTML = `<tr><td class="team-name">${teamDisplay}</td>`;
+        let rowHTML = `<tr><td class="score" style="font-weight: bold; font-size: 1.2em;">${rank}</td><td class="team-name">${teamDisplay}</td><td class="high-score">${formatScore(team.highScore)}</td>`;
 
         if (visibleRounds.practice1) rowHTML += `<td class="score">${formatScore(team.practice1)}</td>`;
         if (visibleRounds.practice2) rowHTML += `<td class="score">${formatScore(team.practice2)}</td>`;
@@ -293,7 +297,7 @@
         if (visibleRounds.round2) rowHTML += `<td class="score">${formatScore(team.round2)}</td>`;
         if (visibleRounds.round3) rowHTML += `<td class="score">${formatScore(team.round3)}</td>`;
 
-        rowHTML += `<td class="high-score">${formatScore(team.highScore)}</td></tr>`;
+        rowHTML += `</tr>`;
         return rowHTML;
     }
 
@@ -311,7 +315,7 @@
             thead.innerHTML = buildTableHeader();
 
             if (teams.length === 0) {
-                const visibleColumnsCount = Object.values(visibleRounds).filter(v => v).length + 2; // +2 for team name and high score
+                const visibleColumnsCount = Object.values(visibleRounds).filter(v => v).length + 3; // +3 for rank, team name, and high score
                 tbody.innerHTML = `<tr><td colspan="${visibleColumnsCount}" class="no-teams">No teams registered yet</td></tr>`;
                 return;
             }
@@ -325,7 +329,7 @@
                 return a.name.localeCompare(b.name);
             });
 
-            tbody.innerHTML = teams.map(team => buildTeamRow(team)).join('');
+            tbody.innerHTML = teams.map((team, index) => buildTeamRow(team, index + 1)).join('');
         } catch (error) {
             console.error('Error loading scores:', error);
         }
