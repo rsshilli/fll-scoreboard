@@ -87,13 +87,14 @@ app.get('/api/teams', (req, res) => {
 
 // Add a new team (admin only)
 app.post('/api/teams', (req, res) => {
-  const { name } = req.body;
+  const { name, number } = req.body;
   if (!name || name.trim() === '') {
     return res.status(400).json({ error: 'Team name is required' });
   }
   
   const team = {
     id: nextTeamId++,
+    number: number ? number.trim() : '',
     name: name.trim(),
     practice1: null,
     practice2: null,
@@ -137,6 +138,32 @@ app.put('/api/teams/:id', (req, res) => {
   
   // Calculate high score based on visible rounds only
   team.highScore = calculateHighScore(team);
+
+  saveData();
+  res.json(team);
+});
+
+// Update team info (name and number) - admin only
+app.patch('/api/teams/:id/info', (req, res) => {
+  const teamId = parseInt(req.params.id);
+  const team = teams.find(t => t.id === teamId);
+
+  if (!team) {
+    return res.status(404).json({ error: 'Team not found' });
+  }
+
+  const { name, number } = req.body;
+
+  if (name !== undefined) {
+    if (!name || name.trim() === '') {
+      return res.status(400).json({ error: 'Team name cannot be empty' });
+    }
+    team.name = name.trim();
+  }
+
+  if (number !== undefined) {
+    team.number = number ? number.trim() : '';
+  }
 
   saveData();
   res.json(team);

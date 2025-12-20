@@ -134,6 +134,55 @@
             color: #999;
             font-size: 1.2em;
         }
+
+        .sponsor-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 150px;
+            background: white;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        .sponsor-banner-title {
+            text-align: center;
+            padding: 10px 0;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #00693e;
+            background: white;
+        }
+
+        .sponsor-scroll {
+            display: flex;
+            align-items: center;
+            height: calc(100% - 40px);
+            animation: scroll 30s linear infinite;
+            padding: 0 30px;
+        }
+
+        .sponsor-logo {
+            height: 80px;
+            margin: 0 30px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        @keyframes scroll {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        body {
+            padding-bottom: 170px;
+        }
     </style>
 </head>
 <body>
@@ -165,6 +214,37 @@
 
     <div class="refresh-info">
         Auto-refreshing every 5 seconds
+    </div>
+</div>
+
+<div class="sponsor-banner">
+    <div class="sponsor-banner-title">Thank you to our sponsors</div>
+    <div class="sponsor-scroll">
+        <!-- First set of logos -->
+        <img src="/logos/sponsors/esfc.png" alt="ESFC" class="sponsor-logo">
+        <img src="/logos/sponsors/infotrust.jpeg" alt="InfoTrust" class="sponsor-logo">
+        <img src="/logos/sponsors/l3harris.png" alt="L3Harris" class="sponsor-logo">
+        <img src="/logos/sponsors/lego_education.png" alt="LEGO Education" class="sponsor-logo">
+        <img src="/logos/sponsors/lego_foundation.png" alt="LEGO Foundation" class="sponsor-logo">
+        <img src="/logos/sponsors/MachBusters.jpg" alt="MachBusters" class="sponsor-logo">
+        <img src="/logos/sponsors/pg.jpeg" alt="P&G" class="sponsor-logo">
+        <img src="/logos/sponsors/qbdvision.png" alt="QBD Vision" class="sponsor-logo">
+        <img src="/logos/sponsors/rbc.png" alt="RBC" class="sponsor-logo">
+        <img src="/logos/sponsors/rockwell_automation.png" alt="Rockwell Automation" class="sponsor-logo">
+        <img src="/logos/sponsors/Sycamore.png" alt="Sycamore" class="sponsor-logo">
+
+        <!-- Duplicate set for seamless loop -->
+        <img src="/logos/sponsors/esfc.png" alt="ESFC" class="sponsor-logo">
+        <img src="/logos/sponsors/infotrust.jpeg" alt="InfoTrust" class="sponsor-logo">
+        <img src="/logos/sponsors/l3harris.png" alt="L3Harris" class="sponsor-logo">
+        <img src="/logos/sponsors/lego_education.png" alt="LEGO Education" class="sponsor-logo">
+        <img src="/logos/sponsors/lego_foundation.png" alt="LEGO Foundation" class="sponsor-logo">
+        <img src="/logos/sponsors/MachBusters.jpg" alt="MachBusters" class="sponsor-logo">
+        <img src="/logos/sponsors/pg.jpeg" alt="P&G" class="sponsor-logo">
+        <img src="/logos/sponsors/qbdvision.png" alt="QBD Vision" class="sponsor-logo">
+        <img src="/logos/sponsors/rbc.png" alt="RBC" class="sponsor-logo">
+        <img src="/logos/sponsors/rockwell_automation.png" alt="Rockwell Automation" class="sponsor-logo">
+        <img src="/logos/sponsors/Sycamore.png" alt="Sycamore" class="sponsor-logo">
     </div>
 </div>
 
@@ -204,7 +284,8 @@
     }
 
     function buildTeamRow(team) {
-        let rowHTML = `<tr><td class="team-name">${escapeHtml(team.name)}</td>`;
+        const teamDisplay = team.number ? `${escapeHtml(team.number)} - ${escapeHtml(team.name)}` : escapeHtml(team.name);
+        let rowHTML = `<tr><td class="team-name">${teamDisplay}</td>`;
 
         if (visibleRounds.practice1) rowHTML += `<td class="score">${formatScore(team.practice1)}</td>`;
         if (visibleRounds.practice2) rowHTML += `<td class="score">${formatScore(team.practice2)}</td>`;

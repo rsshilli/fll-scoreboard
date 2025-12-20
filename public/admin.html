@@ -196,6 +196,7 @@
             <div class="success-message" id="successMessage"></div>
             <div class="error-message" id="errorMessage"></div>
             <form class="add-team-form" id="addTeamForm">
+                <input type="text" id="teamNumber" placeholder="Team number (optional)" style="max-width: 150px;">
                 <input type="text" id="teamName" placeholder="Enter team name..." required>
                 <button type="submit">Add Team</button>
             </form>
@@ -235,6 +236,7 @@
             <table id="teamsTable">
                 <thead>
                     <tr>
+                        <th>Team Number</th>
                         <th>Team Name</th>
                         <th>Practice 1</th>
                         <th>Practice 2</th>
@@ -247,7 +249,7 @@
                 </thead>
                 <tbody id="teamsBody">
                     <tr>
-                        <td colspan="8" class="no-teams">No teams registered yet</td>
+                        <td colspan="9" class="no-teams">No teams registered yet</td>
                     </tr>
                 </tbody>
             </table>
@@ -287,7 +289,7 @@
                 const tbody = document.getElementById('teamsBody');
                 
                 if (teams.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" class="no-teams">No teams registered yet</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="9" class="no-teams">No teams registered yet</td></tr>';
                     return;
                 }
                 
@@ -296,7 +298,8 @@
                 
                 tbody.innerHTML = teams.map(team => `
                     <tr data-team-id="${team.id}">
-                        <td class="team-name-col">${escapeHtml(team.name)}</td>
+                        <td><input type="text" class="score-input" data-field="number" value="${escapeHtml(team.number || '')}" placeholder="#" style="width: 100px;"></td>
+                        <td><input type="text" class="score-input" data-field="name" value="${escapeHtml(team.name)}" placeholder="Team name" style="min-width: 150px;"></td>
                         <td><input type="number" class="score-input" data-field="practice1" value="${escapeHtml(team.practice1 !== null ? String(team.practice1) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="practice2" value="${escapeHtml(team.practice2 !== null ? String(team.practice2) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round1" value="${escapeHtml(team.round1 !== null ? String(team.round1) : '')}" placeholder="-"></td>
@@ -304,7 +307,8 @@
                         <td><input type="number" class="score-input" data-field="round3" value="${escapeHtml(team.round3 !== null ? String(team.round3) : '')}" placeholder="-"></td>
                         <td style="text-align: center; font-weight: bold; color: #f5576c;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
                         <td class="actions">
-                            <button class="btn-small" onclick="saveTeamScores(${team.id})">Save</button>
+                            <button class="btn-small" onclick="saveTeamInfo(${team.id})">Save Info</button>
+                            <button class="btn-small" onclick="saveTeamScores(${team.id})">Save Scores</button>
                             <button class="btn-small btn-danger" onclick="deleteTeam(${team.id})">Delete</button>
                         </td>
                     </tr>
@@ -369,7 +373,8 @@
             e.preventDefault();
             
             const teamName = document.getElementById('teamName').value.trim();
-            
+            const teamNumber = document.getElementById('teamNumber').value.trim();
+
             if (!teamName) {
                 showMessage('Please enter a team name', true);
                 return;
@@ -381,12 +386,13 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ name: teamName })
+                    body: JSON.stringify({ name: teamName, number: teamNumber })
                 });
                 
                 if (response.ok) {
                     showMessage('Team added successfully!');
                     document.getElementById('teamName').value = '';
+                    document.getElementById('teamNumber').value = '';
                     loadTeams();
                 } else {
                     const error = await response.json();
@@ -398,10 +404,47 @@
             }
         });
         
+        async function saveTeamInfo(teamId) {
+            const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
+            const numberInput = row.querySelector('.score-input[data-field="number"]');
+            const nameInput = row.querySelector('.score-input[data-field="name"]');
+
+            const teamInfo = {
+                number: numberInput.value.trim(),
+                name: nameInput.value.trim()
+            };
+
+            if (!teamInfo.name) {
+                showMessage('Team name cannot be empty', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/teams/${teamId}/info`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(teamInfo)
+                });
+
+                if (response.ok) {
+                    showMessage('Team info saved successfully!');
+                    loadTeams();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.error || 'Error saving team info', true);
+                }
+            } catch (error) {
+                console.error('Error saving team info:', error);
+                showMessage('Error saving team info', true);
+            }
+        }
+
         async function saveTeamScores(teamId) {
             const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
-            const inputs = row.querySelectorAll('.score-input');
-            
+            const inputs = row.querySelectorAll('.score-input[data-field^="practice"], .score-input[data-field^="round"]');
+
             const scores = {};
             inputs.forEach(input => {
                 const field = input.dataset.field;
