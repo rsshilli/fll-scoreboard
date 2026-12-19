@@ -78,7 +78,6 @@
             max-height: calc(100vh - 400px);
             overflow-y: auto;
             overflow-x: hidden;
-            scroll-behavior: smooth;
         }
 
         /* The board auto-scrolls on a big screen, so no scroll bars: it still scrolls, just without the bar. */
@@ -443,67 +442,55 @@
         }
     }
 
-    // Auto-scroll functionality
+    // Auto-scroll: start at the top, wait 2 s, glide to the bottom, wait 5 s, glide back up, repeat.
+    const SCROLL_SPEED = 30;       // pixels per second
+    const TOP_PAUSE_MS = 2000;
+    const BOTTOM_PAUSE_MS = 5000;
+    let scrollPhase = 'pauseTop';  // pauseTop -> down -> pauseBottom -> up -> pauseTop
+    let phaseStartedAt = null;
+    let lastFrameAt = null;
     let scrollPosition = 0;
-    let scrollDirection = 1; // 1 for down, -1 for up
-    let scrollPaused = false;
-    let lastScrollTime = 0;
     let isScrolling = false;
 
-    function autoScroll(timestamp) {
-        if (!isScrolling) return;
+    function setScrollPhase(phase, now) {
+        scrollPhase = phase;
+        phaseStartedAt = now;
+    }
 
-        if (!lastScrollTime) lastScrollTime = timestamp;
-        const elapsed = timestamp - lastScrollTime;
+    function autoScroll(now) {
+        const wrapper = document.getElementById('scoreboardWrapper');
+        const maxScroll = wrapper.scrollHeight - wrapper.clientHeight;
+        if (phaseStartedAt === null) phaseStartedAt = now;
+        // Movement is by elapsed time, so speed is the same on any screen; the cap stops a jump after the tab was hidden.
+        const seconds = lastFrameAt === null ? 0 : Math.min(now - lastFrameAt, 100) / 1000;
+        lastFrameAt = now;
+        const phaseElapsed = now - phaseStartedAt;
 
-        // Scroll approximately 30 pixels per second (smoother)
-        if (elapsed >= 16) { // ~60fps
-            if (!scrollPaused) {
-                const wrapper = document.getElementById('scoreboardWrapper');
-
-                if (wrapper) {
-                    const wrapperHeight = wrapper.clientHeight;
-                    const scrollHeight = wrapper.scrollHeight;
-                    const maxScroll = scrollHeight - wrapperHeight;
-
-                    // Only scroll if content is taller than viewport
-                    if (maxScroll > 10) {
-                        scrollPosition += scrollDirection * 0.5; // Scroll 0.5px per frame for smoother motion
-
-                        // Reverse direction at boundaries
-                        if (scrollPosition >= maxScroll) {
-                            scrollPosition = maxScroll;
-                            scrollDirection = -1;
-                            // Pause at bottom
-                            scrollPaused = true;
-                            setTimeout(() => scrollPaused = false, 3000);
-                        } else if (scrollPosition <= 0) {
-                            scrollPosition = 0;
-                            scrollDirection = 1;
-                            // Pause at top
-                            scrollPaused = true;
-                            setTimeout(() => scrollPaused = false, 3000);
-                        }
-
-                        wrapper.scrollTop = scrollPosition;
-                    } else {
-                        // If content fits, keep at top
-                        scrollPosition = 0;
-                        wrapper.scrollTop = 0;
-                    }
-                }
-            }
-
-            lastScrollTime = timestamp;
+        if (maxScroll <= 10) {
+            // Everything fits on screen: stay at the top and start the cycle afresh once it doesn't.
+            scrollPosition = 0;
+            if (scrollPhase !== 'pauseTop') setScrollPhase('pauseTop', now);
+        } else if (scrollPhase === 'pauseTop') {
+            if (phaseElapsed >= TOP_PAUSE_MS) setScrollPhase('down', now);
+        } else if (scrollPhase === 'down') {
+            scrollPosition = Math.min(scrollPosition + SCROLL_SPEED * seconds, maxScroll);
+            if (scrollPosition >= maxScroll) setScrollPhase('pauseBottom', now);
+        } else if (scrollPhase === 'pauseBottom') {
+            scrollPosition = maxScroll; // stay pinned if a score refresh changed the table's height
+            if (phaseElapsed >= BOTTOM_PAUSE_MS) setScrollPhase('up', now);
+        } else if (scrollPhase === 'up') {
+            scrollPosition = Math.max(scrollPosition - SCROLL_SPEED * seconds, 0);
+            if (scrollPosition <= 0) setScrollPhase('pauseTop', now);
         }
 
+        scrollPosition = Math.min(scrollPosition, Math.max(maxScroll, 0));
+        wrapper.scrollTop = scrollPosition;
         requestAnimationFrame(autoScroll);
     }
 
     function startScrolling() {
         if (!isScrolling) {
             isScrolling = true;
-            lastScrollTime = 0;
             requestAnimationFrame(autoScroll);
         }
     }
