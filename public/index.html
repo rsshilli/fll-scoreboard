@@ -78,21 +78,13 @@
             scroll-behavior: smooth;
         }
 
-        .scoreboard-wrapper::-webkit-scrollbar {
-            width: 8px;
+        /* The board auto-scrolls on a big screen, so no scroll bars: it still scrolls, just without the bar. */
+        html, body, .scoreboard-wrapper {
+            scrollbar-width: none;
         }
 
-        .scoreboard-wrapper::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-
-        .scoreboard-wrapper::-webkit-scrollbar-thumb {
-            background: #2C5535;
-            border-radius: 4px;
-        }
-
-        .scoreboard-wrapper::-webkit-scrollbar-thumb:hover {
-            background: #70A334;
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .scoreboard-wrapper::-webkit-scrollbar {
+            display: none;
         }
 
         table {
