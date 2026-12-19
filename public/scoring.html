@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLL Scoreboard - Scoring</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/logos/machbusters-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/logos/machbusters-192.png">
+    <link rel="apple-touch-icon" href="/logos/machbusters-180.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2C5535 0%, #0f2116 100%);
+            min-height: 100vh;
+            padding: 20px 20px 120px;
+            color: #1d2b20;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        header { text-align: center; color: white; margin-bottom: 20px; }
+        h1 { font-size: 2.2em; margin-bottom: 6px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .subtitle { opacity: 0.9; }
+
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .pickers { display: flex; gap: 14px; flex-wrap: wrap; }
+        .pickers label { flex: 1; min-width: 220px; font-weight: bold; color: #2C5535; }
+        select {
+            display: block;
+            width: 100%;
+            margin-top: 6px;
+            padding: 10px;
+            font-size: 1.05em;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: white;
+        }
+        select:focus { outline: none; border-color: #2C5535; }
+        .existing { margin-top: 10px; color: #8a5a00; font-weight: bold; }
+        .existing:empty { display: none; }
+
+        .mission-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+        }
+        .mission-head h2 { color: #2C5535; font-size: 1.25em; }
+        .mission-points {
+            font-weight: bold;
+            color: #70A334;
+            font-size: 1.2em;
+            min-width: 3em;
+            text-align: right;
+        }
+        .mission-points.zero { color: #aaa; }
+
+        .question {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+        }
+        .question:first-of-type { border-top: none; }
+        .question-text { flex: 1; line-height: 1.35; }
+        .question.missing .question-text { color: #c92a2a; font-weight: bold; }
+
+        .choices { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+        .choices button {
+            min-width: 54px;
+            padding: 12px 14px;
+            border: 2px solid #c9d8bd;
+            border-radius: 6px;
+            background: white;
+            color: #2C5535;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .choices button[aria-pressed="true"] {
+            background: #2C5535;
+            border-color: #2C5535;
+            color: white;
+        }
+
+        .total-bar {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            background: #0f2116;
+            border-top: 3px solid #22D8C2;
+            color: white;
+            padding: 12px 20px;
+            z-index: 10;
+        }
+        .total-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .total { font-size: 2.4em; font-weight: bold; color: #C6DE94; min-width: 3.2em; }
+        .total-label { font-size: 0.35em; opacity: 0.8; display: block; font-weight: normal; color: white; }
+        .status { flex: 1; font-size: 0.95em; }
+        .status.error { color: #ff9b9b; }
+        .status.ok { color: #C6DE94; }
+
+        .action {
+            padding: 14px 22px;
+            background: linear-gradient(135deg, #70A334 0%, #2C5535 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.05em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .action.secondary { background: #3b4a3f; }
+        .action:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .links { text-align: center; margin-top: 10px; }
+        .links a { color: #C6DE94; margin: 0 10px; }
+
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 33, 22, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .login-overlay[hidden] { display: none; }
+        .login-box {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            width: 320px;
+            text-align: center;
+        }
+        .login-box h2 { color: #2C5535; margin-bottom: 15px; }
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .login-error { color: #c92a2a; min-height: 1.2em; margin-top: 10px; }
+
+        @media (max-width: 600px) {
+            body { padding: 12px 10px 150px; }
+            .question { flex-direction: column; align-items: stretch; }
+            .choices { justify-content: flex-start; }
+            .total-inner { flex-wrap: wrap; gap: 10px; }
+            .total { font-size: 1.9em; min-width: 0; margin-right: auto; }
+            .action { padding: 12px 16px; }
+            .status { order: 3; flex-basis: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-overlay" id="loginOverlay" hidden>
+        <form class="login-box" id="loginForm">
+            <h2>Scoring</h2>
+            <input type="password" id="loginPassword" placeholder="Admin password" autocomplete="current-password" inputmode="numeric">
+            <button type="submit" class="action">Unlock</button>
+            <div class="login-error" id="loginError"></div>
+        </form>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Robot Game Scoresheet</h1>
+            <div class="subtitle">BIOGLOW &middot; fill in what the referee marked, then save</div>
+        </header>
+
+        <div class="panel">
+            <div class="pickers">
+                <label>Team
+                    <select id="teamSelect"><option value="">Choose a team…</option></select>
+                </label>
+                <label>Round
+                    <select id="roundSelect">
+                        <option value="">Choose a round…</option>
+                        <option value="practice1">Practice 1</option>
+                        <option value="practice2">Practice 2</option>
+                        <option value="round1">Round 1</option>
+                        <option value="round2">Round 2</option>
+                        <option value="round3">Round 3</option>
+                    </select>
+                </label>
+            </div>
+            <div class="existing" id="existing"></div>
+        </div>
+
+        <div id="missions"></div>
+
+        <div class="links">
+            <a href="/" target="_blank">Public scoreboard</a>
+            <a href="/admin">Admin</a>
+        </div>
+    </div>
+
+    <div class="total-bar">
+        <div class="total-inner">
+            <div class="total"><span class="total-label">Total</span><span id="total">0</span></div>
+            <div class="status" id="status" role="status"></div>
+            <button type="button" class="action secondary" id="clearBtn">Clear</button>
+            <button type="button" class="action" id="saveBtn">Save score</button>
+        </div>
+    </div>
+
+    <script src="/scoring-rules.js"></script>
+    <script>
+        const { MISSIONS, scoreSheet } = window.FLLScoring;
+        const PASSWORD_KEY = 'fllAdminPassword';   // shared with /admin
+        const ROUND_NAMES = { practice1: 'Practice 1', practice2: 'Practice 2', round1: 'Round 1', round2: 'Round 2', round3: 'Round 3' };
+
+        let answers = {};
+        let teams = [];
+
+        // ---- The sheet ----
+
+        function el(tag, props = {}, children = []) {
+            const node = document.createElement(tag);
+            Object.assign(node, props);
+            children.forEach(c => node.append(c));
+            return node;
+        }
+
+        function renderSheet() {
+            const holder = document.getElementById('missions');
+            holder.replaceChildren(...MISSIONS.map(mission => el('section', { className: 'panel' }, [
+                el('div', { className: 'mission-head' }, [
+                    el('h2', { textContent: mission.title }),
+                    el('div', { className: 'mission-points zero', id: `points-${mission.code}`, textContent: '0' })
+                ]),
+                ...mission.questions.map(q => el('div', { className: 'question', id: `q-${q.id}` }, [
+                    el('div', { className: 'question-text', textContent: q.text }),
+                    el('div', { className: 'choices', role: 'group', ariaLabel: q.text }, q.options.map((label, i) => {
+                        const b = el('button', { type: 'button', textContent: label });
+                        b.dataset.question = q.id;
+                        b.dataset.value = i;
+                        b.setAttribute('aria-pressed', 'false');
+                        return b;
+                    }))
+                ]))
+            ])));
+        }
+
+        // Every question starts on its first option, as on the paper sheet, except the
+        // required ones (precision tokens), which stay blank until the referee picks.
+        function resetAnswers() {
+            answers = {};
+            MISSIONS.forEach(m => m.questions.forEach(q => { if (!q.required) answers[q.id] = 0; }));
+            refresh();
+        }
+
+        function refresh() {
+            document.querySelectorAll('.choices button').forEach(b => {
+                b.setAttribute('aria-pressed', String(answers[b.dataset.question] === Number(b.dataset.value)));
+            });
+            const { total, byMission } = scoreSheet(answers);
+            MISSIONS.forEach(m => {
+                const p = document.getElementById(`points-${m.code}`);
+                p.textContent = byMission[m.code];
+                p.classList.toggle('zero', byMission[m.code] === 0);
+            });
+            MISSIONS.forEach(m => m.questions.forEach(q => {
+                document.getElementById(`q-${q.id}`).classList.toggle('missing', Boolean(q.required) && answers[q.id] === undefined);
+            }));
+            // Until precision tokens are picked there is no official total; show the running sum.
+            document.getElementById('total').textContent = total !== null ? total
+                : Object.values(byMission).reduce((s, n) => s + n, 0);
+        }
+
+        document.getElementById('missions').addEventListener('click', e => {
+            const b = e.target.closest('.choices button');
+            if (!b) return;
+            answers[b.dataset.question] = Number(b.dataset.value);
+            setStatus('');
+            refresh();
+        });
+
+        // ---- Team and round ----
+
+        async function loadTeams() {
+            try {
+                const response = await fetch('/api/teams');
+                const list = await response.json();
+                if (!response.ok || !Array.isArray(list)) throw new Error('bad team list');
+                teams = list;
+            } catch (error) {
+                setStatus('Could not load the teams. Check the connection and reload.', 'error');
+                return;
+            }
+            const select = document.getElementById('teamSelect');
+            const chosen = select.value;
+            select.replaceChildren(el('option', { value: '', textContent: 'Choose a team…' }),
+                ...teams.map(t => el('option', { value: t.id, textContent: t.number ? `${t.number} — ${t.name}` : t.name })));
+            if (teams.some(t => String(t.id) === chosen)) select.value = chosen;
+            showExisting();
+        }
+
+        function selectedTeam() {
+            const id = document.getElementById('teamSelect').value;
+            return teams.find(t => String(t.id) === id);
+        }
+
+        function showExisting() {
+            const team = selectedTeam();
+            const round = document.getElementById('roundSelect').value;
+            const existing = team && round && team[round] !== null && team[round] !== undefined ? team[round] : null;
+            document.getElementById('existing').textContent = existing === null
+                ? '' : `${team.name} already has ${existing} for ${ROUND_NAMES[round]}. Saving will replace it.`;
+        }
+
+        document.getElementById('teamSelect').addEventListener('change', () => { setStatus(''); showExisting(); });
+        document.getElementById('roundSelect').addEventListener('change', () => { setStatus(''); showExisting(); });
+
+        // ---- Save ----
+
+        function setStatus(text, kind = '') {
+            const s = document.getElementById('status');
+            s.textContent = text;
+            s.className = 'status' + (kind ? ' ' + kind : '');
+        }
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            if (!confirm('Clear every answer on this sheet?')) return;
+            resetAnswers();
+            setStatus('');
+            window.scrollTo({ top: 0 });
+        });
+
+        document.getElementById('saveBtn').addEventListener('click', async () => {
+            const team = selectedTeam();
+            const round = document.getElementById('roundSelect').value;
+            const { total, errors } = scoreSheet(answers);
+            if (!team) return setStatus('Choose a team first.', 'error');
+            if (!round) return setStatus('Choose a round first.', 'error');
+            if (errors.length) {
+                document.querySelector('.question.missing')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return setStatus(errors.join(' · '), 'error');
+            }
+            const existing = team[round];
+            if (existing !== null && existing !== undefined &&
+                !confirm(`${team.name} already has ${existing} for ${ROUND_NAMES[round]}. Replace it with ${total}?`)) return;
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            setStatus('Saving…');
+            try {
+                const response = await fetch(`/api/teams/${team.id}/scoresheet`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': sessionStorage.getItem(PASSWORD_KEY) || '' },
+                    body: JSON.stringify({ round, answers, expected: existing ?? null })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (response.status === 409 && data.team) {
+                    Object.assign(team, data.team);
+                    showExisting();
+                    return setStatus(`Not saved. ${data.error} Press Save again to replace it.`, 'error');
+                }
+                if (response.status === 401 || response.status === 429) {
+                    if (response.status === 401) sessionStorage.removeItem(PASSWORD_KEY);
+                    showLogin(data.error === 'Wrong password' ? 'Please enter the admin password again.' : data.error);
+                    setStatus('Not saved — unlock, then press Save again.', 'error');
+                    return;
+                }
+                if (!response.ok) return setStatus(data.error || 'Not saved. Please try again.', 'error');
+                Object.assign(team, data);
+                resetAnswers();
+                document.getElementById('teamSelect').value = '';
+                showExisting();
+                setStatus(`Saved ${data.score} for ${team.name}, ${ROUND_NAMES[round]}.`, 'ok');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (error) {
+                setStatus('Could not reach the server. Nothing was saved; press Save again.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+
+        // ---- Password ----
+
+        function showLogin(message = '') {
+            document.getElementById('loginError').textContent = message;
+            document.getElementById('loginOverlay').hidden = false;
+            document.getElementById('loginPassword').focus();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const input = document.getElementById('loginPassword');
+            const errorEl = document.getElementById('loginError');
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: input.value })
+                });
+                if (response.ok) {
+                    sessionStorage.setItem(PASSWORD_KEY, input.value);
+                    input.value = '';
+                    document.getElementById('loginOverlay').hidden = true;
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    errorEl.textContent = data.error || 'Wrong password';
+                    input.select();
+                }
+            } catch (error) {
+                errorEl.textContent = 'Could not reach the server';
+            }
+        });
+
+        renderSheet();
+        resetAnswers();
+        loadTeams();
+        if (!sessionStorage.getItem(PASSWORD_KEY)) showLogin();
+    </script>
+</body>
+</html>

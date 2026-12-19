@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { ROUNDS } = require('./store');
 const { parseTeamsPaste } = require('./paste');
+const { scoreSheet } = require('../public/scoring-rules');
 
 const MAX_FAILURES = 10;          // wrong guesses per visitor per window
 const MAX_SITE_FAILURES = 30;     // wrong guesses from everyone together per window
@@ -142,6 +143,30 @@ function createApp({ store, adminPassword, originSecret }) {
     res.json({ ...team, highScore: calculateHighScore(team, visibleRounds) });
   }));
 
+  // Saves a referee's scoresheet from /scoring. The total is worked out here from the
+  // answers, with the same rules the page shows, rather than trusting a number sent in.
+  app.post('/api/teams/:id/scoresheet', requireAdmin, wrap(async (req, res) => {
+    const { round, answers, expected } = req.body || {};
+    if (!ROUNDS.includes(round)) return res.status(400).json({ error: 'Choose a round' });
+    const { total, errors } = scoreSheet(answers);
+    if (errors.length) return res.status(400).json({ error: errors.join('; '), errors });
+    const id = parseInt(req.params.id, 10);
+    // The page sends the score it saw for this round, so a referee doesn't silently replace
+    // a score someone else saved after the page loaded. (An empty update just reads the team.)
+    if (expected !== undefined) {
+      const current = await store.updateTeam(id, {});
+      if (!current) return res.status(404).json({ error: 'Team not found' });
+      const stored = current[round] ?? null;
+      if (stored !== expected) {
+        return res.status(409).json({ error: `${current.name} now has ${stored ?? 'no score'} for this round — someone else saved it.`, team: current });
+      }
+    }
+    const team = await store.updateTeam(id, { [round]: total });
+    if (!team) return res.status(404).json({ error: 'Team not found' });
+    const { visibleRounds } = await store.getSettings();
+    res.json({ ...team, highScore: calculateHighScore(team, visibleRounds), score: total });
+  }));
+
   app.patch('/api/teams/:id/info', requireAdmin, wrap(async (req, res) => {
     const { name, number } = req.body;
     const fields = {};
@@ -189,6 +214,10 @@ function createApp({ store, adminPassword, originSecret }) {
 
   app.get('/admin', (req, res) => {
     res.sendFile(path.join(ROOT, 'public', 'admin.html'));
+  });
+
+  app.get('/scoring', (req, res) => {
+    res.sendFile(path.join(ROOT, 'public', 'scoring.html'));
   });
 
   app.use((err, req, res, next) => {

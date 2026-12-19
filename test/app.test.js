@@ -82,6 +82,52 @@ test('pasting a spreadsheet previews first, then replaces every team', async () 
   assert.deepStrictEqual(teams.map(t => [t.number, t.name, t.highScore]), [['42', 'Bots', 300], ['7', 'Gears', null]]);
 });
 
+test('a scoresheet is scored on the server and saved to the chosen round', async () => {
+  const page = await call('/scoring');
+  assert.strictEqual(page.status, 200);
+  assert.match(await page.text(), /scoring-rules\.js/);
+
+  const team = await (await call('/api/teams', { method: 'POST', body: { name: 'Glow Bots', number: '7' }, password: PASSWORD })).json();
+  const sheet = { round: 'round2', answers: { m08Vine: 1, m13Keystone: 1, precisionTokens: 6 } };
+
+  assert.strictEqual((await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: sheet })).status, 401);
+
+  const saved = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { ...sheet, score: 999 }, password: PASSWORD });
+  assert.strictEqual(saved.status, 200);
+  assert.strictEqual((await saved.json()).score, 110);
+  const [stored] = await (await call('/api/teams')).json();
+  assert.strictEqual(stored.round2, 110);
+  assert.strictEqual(stored.round1, null);
+
+  const noTokens = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { round: 'round1', answers: {} }, password: PASSWORD });
+  assert.strictEqual(noTokens.status, 400);
+  const badRound = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { round: 'round9', answers: { precisionTokens: 1 } }, password: PASSWORD });
+  assert.strictEqual(badRound.status, 400);
+  const missing = await call('/api/teams/9999/scoresheet', { method: 'POST', body: sheet, password: PASSWORD });
+  assert.strictEqual(missing.status, 404);
+  const missingExpected = await call('/api/teams/9999/scoresheet', { method: 'POST', body: { ...sheet, expected: null }, password: PASSWORD });
+  assert.strictEqual(missingExpected.status, 404);
+});
+
+test('a scoresheet is refused if someone else saved that round after the page loaded', async () => {
+  const team = await (await call('/api/teams', { method: 'POST', body: { name: 'Moss Machines' }, password: PASSWORD })).json();
+  const sheet = { round: 'round1', answers: { m08Vine: 1, precisionTokens: 6 } };
+  const first = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { ...sheet, expected: null }, password: PASSWORD });
+  assert.strictEqual(first.status, 200);
+
+  // A second referee whose page still shows no score for round 1.
+  const stale = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { ...sheet, answers: { precisionTokens: 1 }, expected: null }, password: PASSWORD });
+  assert.strictEqual(stale.status, 409);
+  const body = await stale.json();
+  assert.strictEqual(body.team.round1, 80);
+  assert.match(body.error, /now has 80/);
+
+  // After seeing the new score, the replace goes through.
+  const replaced = await call(`/api/teams/${team.id}/scoresheet`, { method: 'POST', body: { ...sheet, answers: { precisionTokens: 1 }, expected: 80 }, password: PASSWORD });
+  assert.strictEqual(replaced.status, 200);
+  assert.strictEqual((await replaced.json()).round1, 10);
+});
+
 test('announcement survives and is public', async () => {
   await call('/api/announcement', { method: 'PUT', body: { announcement: ' Lunch at noon ' }, password: PASSWORD });
   assert.deepStrictEqual(await (await fetch(base + '/api/announcement')).json(), { announcement: 'Lunch at noon' });
