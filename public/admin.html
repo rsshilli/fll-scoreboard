@@ -13,7 +13,7 @@
         
         body {
             font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #d97742 0%, #c94e1f 100%);
+            background: linear-gradient(135deg, #2C5535 0%, #0f2116 100%);
             min-height: 100vh;
             padding: 20px;
         }
@@ -49,7 +49,7 @@
         }
         
         h2 {
-            color: #f5576c;
+            color: #2C5535;
             margin-bottom: 15px;
             font-size: 1.5em;
         }
@@ -69,7 +69,7 @@
         
         input[type="text"]:focus, input[type="number"]:focus {
             outline: none;
-            border-color: #c94e1f;
+            border-color: #2C5535;
         }
         
         input[readonly] {
@@ -85,7 +85,7 @@
         
         button {
             padding: 10px 20px;
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background: linear-gradient(135deg, #70A334 0%, #2C5535 100%);
             color: white;
             border: none;
             border-radius: 5px;
@@ -105,6 +105,44 @@
         
         .btn-danger {
             background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .paste-help {
+            color: #555;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        #pasteText {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .paste-actions {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .paste-errors {
+            color: #c92a2a;
+            margin: 10px 0;
+        }
+
+        .paste-summary {
+            font-weight: bold;
+            color: #2C5535;
+            margin: 10px 0;
         }
         
         .btn-secondary {
@@ -213,9 +251,66 @@
             font-weight: bold;
             min-width: 250px;
         }
+
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #2C5535 0%, #0f2116 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .login-overlay[hidden] {
+            display: none;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 320px;
+        }
+
+        .login-box h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.4em;
+            text-align: center;
+            letter-spacing: 0.3em;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .login-box button {
+            width: 100%;
+        }
+
+        .login-error {
+            color: #e03131;
+            margin-top: 12px;
+            min-height: 1.2em;
+        }
     </style>
 </head>
 <body>
+    <div class="login-overlay" id="loginOverlay">
+        <form class="login-box" id="loginForm">
+            <h2>🔐 Admin Password</h2>
+            <input type="password" id="loginPassword" inputmode="numeric" autocomplete="current-password" autofocus required>
+            <button type="submit">Unlock</button>
+            <div class="login-error" id="loginError"></div>
+        </form>
+    </div>
     <div class="success-message" id="successMessage"></div>
     <div class="error-message" id="errorMessage"></div>
 
@@ -268,7 +363,22 @@
                 <button type="submit">Add Team</button>
             </form>
         </div>
-        
+
+        <div class="panel">
+            <h2>Replace All Teams from a Spreadsheet</h2>
+            <p class="paste-help">
+                In your spreadsheet, select the rows and copy them, then paste here. Columns, in this order:
+                <b>team number</b>, <b>team name</b>, and optionally Practice 1, Practice 2, Round 1, Round 2, Round 3 scores.
+                A header row is fine. Pasting a single column of names also works.
+            </p>
+            <textarea id="pasteText" rows="8" placeholder="1234&#9;Robo Raptors&#10;5678&#9;Brick Builders"></textarea>
+            <div class="paste-actions">
+                <button type="button" onclick="previewPaste()">Preview</button>
+                <button type="button" class="btn-danger" id="replaceTeamsBtn" onclick="replaceTeams()" disabled>Clear and Replace All Teams</button>
+            </div>
+            <div id="pastePreview"></div>
+        </div>
+
         <div class="panel">
             <h2>Round Visibility Settings</h2>
             <div style="margin-bottom: 15px; color: #666;">
@@ -304,6 +414,53 @@
     </div>
 
     <script>
+        // Every change is sent with the admin password; the server rejects it otherwise.
+        const PASSWORD_KEY = 'fllAdminPassword';
+        const rawFetch = window.fetch.bind(window);
+        window.fetch = async (url, options = {}) => {
+            const method = (options.method || 'GET').toUpperCase();
+            if (method !== 'GET') {
+                options.headers = { ...(options.headers || {}), 'X-Admin-Password': sessionStorage.getItem(PASSWORD_KEY) || '' };
+            }
+            const response = await rawFetch(url, options);
+            if (response.status === 401 || response.status === 429) {
+                sessionStorage.removeItem(PASSWORD_KEY);
+                showLogin('Please enter the admin password again.');
+            }
+            return response;
+        };
+
+        function showLogin(message = '') {
+            document.getElementById('loginError').textContent = message;
+            document.getElementById('loginOverlay').hidden = false;
+            document.getElementById('loginPassword').focus();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('loginPassword');
+            const errorEl = document.getElementById('loginError');
+            try {
+                const response = await rawFetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: input.value })
+                });
+                if (response.ok) {
+                    sessionStorage.setItem(PASSWORD_KEY, input.value);
+                    input.value = '';
+                    document.getElementById('loginOverlay').hidden = true;
+                    loadAll();
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    errorEl.textContent = data.error || 'Wrong password';
+                    input.select();
+                }
+            } catch (error) {
+                errorEl.textContent = 'Could not reach the server';
+            }
+        });
+
         function showMessage(message, isError = false) {
             const successEl = document.getElementById('successMessage');
             const errorEl = document.getElementById('errorMessage');
@@ -348,7 +505,7 @@
                         <td><input type="number" class="score-input" data-field="round1" value="${escapeHtml(team.round1 !== null ? String(team.round1) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round2" value="${escapeHtml(team.round2 !== null ? String(team.round2) : '')}" placeholder="-"></td>
                         <td><input type="number" class="score-input" data-field="round3" value="${escapeHtml(team.round3 !== null ? String(team.round3) : '')}" placeholder="-"></td>
-                        <td style="text-align: center; font-weight: bold; color: #c94e1f;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
+                        <td style="text-align: center; font-weight: bold; color: #2C5535;">${team.highScore !== null ? escapeHtml(String(team.highScore)) : '-'}</td>
                         <td class="actions">
                             <button class="btn-small btn-secondary" onclick="toggleEditInfo(${team.id}, this)">Edit Info</button>
                             <button class="btn-small" onclick="saveTeamScores(${team.id})">Save Scores</button>
@@ -362,10 +519,10 @@
             }
         }
         
+        // Also escapes quote marks, because the result goes inside value="..." attributes.
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text ?? '').replace(/[&<>"']/g, c =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
         
         async function loadVisibility() {
@@ -480,6 +637,102 @@
             }
         });
         
+        const SCORE_COLUMNS = [
+            ['practice1', 'Practice 1'], ['practice2', 'Practice 2'],
+            ['round1', 'Round 1'], ['round2', 'Round 2'], ['round3', 'Round 3']
+        ];
+        let previewedText = null;
+
+        // Any edit to the pasted text means the preview no longer matches it.
+        document.getElementById('pasteText').addEventListener('input', () => {
+            previewedText = null;
+            document.getElementById('replaceTeamsBtn').disabled = true;
+        });
+
+        async function sendPaste(apply) {
+            const text = document.getElementById('pasteText').value;
+            const response = await fetch('/api/teams/replace', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, apply })
+            });
+            const data = await response.json().catch(() => ({}));
+            return {
+                text, ok: response.ok,
+                // Only a 400 means the pasted text itself has problems.
+                pasteProblem: response.status === 400,
+                error: data.error || 'Something went wrong on the server. Please try again.',
+                teams: data.teams || [], errors: data.errors || [], warnings: data.warnings || []
+            };
+        }
+
+        function renderPreview(teams, errors, warnings = []) {
+            const preview = document.getElementById('pastePreview');
+            const list = items => '<ul>' + items.map(e => `<li>${escapeHtml(e)}</li>`).join('') + '</ul>';
+            if (errors.length) {
+                preview.innerHTML = '<div class="paste-errors"><b>Please fix these and preview again:</b>' + list(errors) + '</div>';
+                return;
+            }
+            const scoreCols = SCORE_COLUMNS.filter(([key]) => teams.some(t => t[key] !== null));
+            preview.innerHTML = `
+                ${warnings.length ? `<div class="paste-errors"><b>Worth a look:</b>${list(warnings)}</div>` : ''}
+                <div class="paste-summary">${teams.length} team${teams.length === 1 ? '' : 's'} found. Check them, then press "Clear and Replace All Teams".</div>
+                <table>
+                    <thead><tr><th>Team #</th><th>Team Name</th>${scoreCols.map(([, label]) => `<th>${label}</th>`).join('')}</tr></thead>
+                    <tbody>${teams.map(t => `<tr><td>${escapeHtml(t.number)}</td><td>${escapeHtml(t.name)}</td>${
+                        scoreCols.map(([key]) => `<td>${t[key] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>`;
+        }
+
+        async function previewPaste() {
+            try {
+                const { text, ok, pasteProblem, error, teams, errors, warnings } = await sendPaste(false);
+                previewedText = ok ? text : null;
+                document.getElementById('replaceTeamsBtn').disabled = !ok;
+                if (!ok && !pasteProblem) {
+                    document.getElementById('pastePreview').innerHTML = '';
+                    showMessage(error, true);
+                    return;
+                }
+                renderPreview(teams, ok ? [] : errors, warnings);
+            } catch (error) {
+                console.error('Error previewing paste:', error);
+                showMessage('Error reading the pasted teams', true);
+            }
+        }
+
+        async function replaceTeams() {
+            const text = document.getElementById('pasteText').value;
+            if (text !== previewedText) {
+                showMessage('Press Preview first', true);
+                return;
+            }
+            if (!confirm('This deletes ALL current teams and their scores, and replaces them with the pasted list. Continue?')) return;
+            const button = document.getElementById('replaceTeamsBtn');
+            button.disabled = true;   // a second click would load the list twice
+            try {
+                const { ok, pasteProblem, error, teams, errors } = await sendPaste(true);
+                if (!ok) {
+                    if (pasteProblem) renderPreview([], errors);
+                    else showMessage(error, true);
+                    button.disabled = !pasteProblem && previewedText !== null;
+                    loadTeams();   // show what is really saved now
+                    return;
+                }
+                showMessage(`Replaced all teams: ${teams.length} loaded.`);
+                document.getElementById('pasteText').value = '';
+                document.getElementById('pastePreview').innerHTML = '';
+                document.getElementById('replaceTeamsBtn').disabled = true;
+                previewedText = null;
+                loadTeams();
+            } catch (error) {
+                console.error('Error replacing teams:', error);
+                showMessage('Error replacing teams', true);
+                button.disabled = previewedText === null;
+                loadTeams();
+            }
+        }
+
         function toggleEditInfo(teamId, button) {
             const row = document.querySelector(`tr[data-team-id="${teamId}"]`);
             const infoInputs = row.querySelectorAll('.team-info-input');
@@ -592,10 +845,17 @@
             }
         }
         
-        // Load teams on page load
-        loadTeams();
-        loadVisibility();
-        loadAnnouncement();
+        function loadAll() {
+            loadTeams();
+            loadVisibility();
+            loadAnnouncement();
+        }
+
+        // Skip the password screen if this tab already unlocked.
+        if (sessionStorage.getItem(PASSWORD_KEY)) {
+            document.getElementById('loginOverlay').hidden = true;
+            loadAll();
+        }
 
         // Add event listeners for visibility checkboxes
         ['Practice1', 'Practice2', 'Round1', 'Round2', 'Round3'].forEach(round => {

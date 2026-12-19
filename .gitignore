@@ -5,3 +5,7 @@ npm-debug.log
 
 .idea
 teams-data.json
+.agent-errors.jsonl
+build/
+.packaged-template.yaml
+.playwright-mcp/
